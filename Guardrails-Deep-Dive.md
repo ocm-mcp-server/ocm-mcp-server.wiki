@@ -55,9 +55,12 @@ of validation, Pod Security Standards, and best-practice policies to adopt or ad
 
 ## Layer 3: human approval (content-bound)
 
-An HMAC token over the proposal's content hash plus an expiry. It approves
-*that exact change*, not a conversation. Minted only by the `ocm-mcp` CLI on a
-trusted terminal. See [How It Works](How-It-Works) for the token mechanics.
+An **Ed25519-signed** token whose claims bind the proposal's content hash, the
+operation (`apply` or `rollback`), and an expiry. It approves *that exact change*,
+not a conversation. Approval is asymmetric: the CLI holds the private signing key
+and the server only the public key, so the server can verify a token but can never
+mint one. Minted only by the `ocm-mcp` CLI on a trusted terminal. See
+[How It Works](How-It-Works) for the token mechanics.
 
 ## Layer 4: least-privilege RBAC
 
