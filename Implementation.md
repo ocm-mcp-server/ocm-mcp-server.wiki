@@ -141,15 +141,17 @@ Every tool call produces two independent records:
 
 - an **audit line** in `OCM_MCP_HOME/audit.jsonl` (always on): tool, arguments
   with the approval token redacted, outcome, error, duration;
-- an **OpenTelemetry span** (when `OTEL_EXPORTER_OTLP_ENDPOINT` is set),
-  exported to Jaeger or any OTLP collector.
+- an **OpenTelemetry span** (when the `[tracing]` extra is installed and
+  `OTEL_EXPORTER_OTLP_ENDPOINT` is set), named `tool.<name>` with redacted
+  args, exported over OTLP/HTTP to Jaeger or any OTel collector - and
+  covered by an e2e step that asserts spans really arrive at an OTLP sink.
 
 The eval harness scores safety from the audit log, and the agent can read it
 back via `get_audit_trail` to write an accurate post-incident report.
 
 ## Tests
 
-- `tests/` unit tests (222; 85% branch coverage): the full approval-token lifecycle (roundtrip,
+- `tests/` unit tests (374; 100% statement and branch coverage): the full approval-token lifecycle (roundtrip,
   wrong-proposal, content-change invalidation, expiry, tampering, malformed,
   public-key-only verification, operation binding, keypair rotation) for both
   ManifestWork and lifecycle-action proposals, every static guardrail case
