@@ -18,7 +18,7 @@ static guardrails, writes an audit line and a trace span for every call, and
 talks to the hub. The hub enforces Kyverno policy and RBAC. A human, on a
 separate trusted terminal, is the only source of approval tokens.
 
-![Reads are free; writes are gated](https://raw.githubusercontent.com/sandeepbazar/ocm-mcp-server/main/docs/assets/read-write-paths.svg)
+![Reads are free; writes are gated](https://raw.githubusercontent.com/ocm-mcp-server/ocm-mcp-server/main/docs/assets/read-write-paths.svg)
 
 ## The read path (free)
 
@@ -74,7 +74,7 @@ sequenceDiagram
             Sv->>Sv: verify token vs content hash + TTL
             Sv->>Hub: 4. create ManifestWork (RBAC-scoped)
             Hub-->>Sv: applied
-            Sv-->>Ag: applied; verify with reads
+            Sv-->>Ag: applied, verify with reads
         end
     end
 ```

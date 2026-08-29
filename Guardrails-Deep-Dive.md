@@ -4,7 +4,7 @@ Four independent layers stand between the model and your clusters. A change must
 pass all four, in order. The point of four layers is that each fails
 differently, so a gap in one is caught by the next.
 
-![The four guardrail layers](https://raw.githubusercontent.com/sandeepbazar/ocm-mcp-server/main/docs/assets/guardrails-flow.svg)
+![The four guardrail layers](https://raw.githubusercontent.com/ocm-mcp-server/ocm-mcp-server/main/docs/assets/guardrails-flow.svg)
 
 ```mermaid
 flowchart TD
@@ -17,11 +17,12 @@ flowchart TD
     L3 -->|valid token| L4
     L4{4. RBAC<br/>on apply} -->|denied| R4[Blocked by Kubernetes]
     L4 -->|allowed| OK[Applied, traced, logged]
-    style OK fill:#e6f7e6
-    style R1 fill:#ffe6e6
-    style R2 fill:#ffe6e6
-    style R3 fill:#fff3e0
-    style R4 fill:#ffe6e6
+    classDef allowed stroke:#3fb950,stroke-width:2.5px,fill:#3fb95022
+    classDef refused stroke:#f85149,stroke-width:2.5px,fill:#f8514922
+    classDef waiting stroke:#d29922,stroke-width:2.5px,fill:#d2992222
+    class OK allowed
+    class R1,R2,R4 refused
+    class R3 waiting
 ```
 
 ## Layer 1: static checks (fast, local)
@@ -46,7 +47,7 @@ delivered, and the agent gets the policy message to self-correct.
 The policies are scoped by the label
 `app.kubernetes.io/managed-by: ocm-mcp-server`, so human platform engineers are
 not affected. They ship with an offline CLI test suite
-(`make policy-test`, 39 cases) that runs in CI.
+(`make policy-test`, 42 cases) that runs in CI.
 
 Because it is just [Kyverno](https://kyverno.io/docs/introduction/) - a CNCF policy
 engine whose policies are ordinary Kubernetes resources in YAML and CEL, enforced by
