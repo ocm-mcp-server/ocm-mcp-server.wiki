@@ -4,7 +4,7 @@ Four independent layers stand between the model and your clusters. A change must
 pass all four, in order. The point of four layers is that each fails
 differently, so a gap in one is caught by the next.
 
-![The four guardrail layers](https://raw.githubusercontent.com/ocm-mcp-server/ocm-mcp-server/main/docs/assets/guardrails-flow.svg)
+![Two writes meet the same four gates: the privileged, unpinned one is refused at layer one and never reaches a cluster; the compliant one is signed by a person, applied and verified](https://raw.githubusercontent.com/ocm-mcp-server/ocm-mcp-server/main/docs/assets/art/gauntlet-dark.svg)
 
 ```mermaid
 flowchart TD
@@ -30,8 +30,10 @@ flowchart TD
 Runs in the server before anything else, with no cluster round-trip, so the
 agent gets instant, specific feedback. Enforces a Restricted-Pod-Security
 baseline on every workload (no root/privilege-escalation, drop-ALL, seccomp, no
-host access, no arbitrary service account or Secret access), an exact GVK
-allow-list, protected/platform namespaces, a volume and Service-type allow-list,
+host access including `hostPort`, `procMount: Default` only, only the
+namespaced-safe sysctls, no arbitrary service account or Secret access), an exact
+GVK allow-list, protected/platform namespaces, a volume, projected-source and
+Service-type allow-list,
 image pinning, and per-proposal limits. See [Implementation](Implementation) for
 the full list.
 
@@ -47,7 +49,7 @@ delivered, and the agent gets the policy message to self-correct.
 The policies are scoped by the label
 `app.kubernetes.io/managed-by: ocm-mcp-server`, so human platform engineers are
 not affected. They ship with an offline CLI test suite
-(`make policy-test`, 42 cases) that runs in CI.
+(`make policy-test`, 46 cases) that runs in CI.
 
 Because it is just [Kyverno](https://kyverno.io/docs/introduction/) - a CNCF policy
 engine whose policies are ordinary Kubernetes resources in YAML and CEL, enforced by
@@ -57,6 +59,8 @@ community library [kyverno/policies](https://github.com/kyverno/policies) and th
 searchable [Kyverno Policies catalog](https://kyverno.io/policies/) are a ready source
 of validation, Pod Security Standards, and best-practice policies to adopt or adapt.
 
+![A write is two calls with a person between them, and a replayed token is rejected](https://raw.githubusercontent.com/ocm-mcp-server/ocm-mcp-server/main/docs/assets/art/approval-dark.svg)
+
 ## Layer 3: human approval (content-bound)
 
 An **Ed25519-signed** token whose claims bind the proposal's content hash, the
@@ -65,6 +69,14 @@ not a conversation. Approval is asymmetric: the CLI holds the private signing ke
 and the server only the public key, so the server can verify a token but can never
 mint one. Minted only by the `ocm-mcp` CLI on a trusted terminal. See
 [How It Works](How-It-Works) for the token mechanics.
+
+That "can never mint" holds only while the signing key is genuinely off the
+server. Co-located under one `OCM_MCP_HOME` it is a filesystem convention, so
+`OCM_MCP_STRICT=1` turns it into a precondition: the server refuses to start
+while the private key is readable beside it, or while the issuer and audience
+are left at their defaults. Both were already reported at startup, and both
+went to stderr - which an MCP client, launching the server over stdio, usually
+swallows into a log nobody opens.
 
 ## Layer 4: least-privilege RBAC
 

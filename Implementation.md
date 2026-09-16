@@ -122,10 +122,11 @@ crash), then each manifest is rejected on any of:
   missing `runAsNonRoot`, `runAsUser: 0`, `allowPrivilegeEscalation` not `false`,
   not dropping `ALL` capabilities, added capabilities, `privileged`, or a missing
   seccomp profile;
-- `hostNetwork` / `hostPID` / `hostIPC`;
+- `hostNetwork` / `hostPID` / `hostIPC`, a `hostPort` binding a node's network, a
+  `procMount` other than `Default`, or a sysctl outside the namespaced-safe set;
 - a volume outside the allow-list (only `configMap`/`emptyDir`/`downwardAPI`/
-  projected-without-secrets - so no Secret/hostPath/PVC/CSI/NFS), or an indirect
-  Secret env ref;
+  `projected` - so no Secret/hostPath/PVC/CSI/NFS), a projected source outside
+  `configMap`/`downwardAPI`, or an indirect Secret env ref;
 - a Service that is not `ClusterIP`, or that sets `externalIPs`;
 - an unpinned image (`:latest` or no tag; a 64-hex `@sha256` digest when
   `OCM_MCP_REQUIRE_DIGEST` is set);
@@ -134,6 +135,8 @@ crash), then each manifest is rejected on any of:
 
 All violations across all manifests are reported at once, so the agent can fix
 everything in one revision. The Kyverno layer enforces the same baseline on the hub.
+
+![A hash-chained audit line per call, where editing an earlier line breaks the chain, beside the optional spans that show where the time went](https://raw.githubusercontent.com/ocm-mcp-server/ocm-mcp-server/main/docs/assets/art/audit-dark.svg)
 
 ## Observability
 
@@ -151,7 +154,7 @@ back via `get_audit_trail` to write an accurate post-incident report.
 
 ## Tests
 
-- `tests/` unit tests (411; 100% statement and branch coverage): the full approval-token lifecycle (roundtrip,
+- `tests/` unit tests (449; 100% statement and branch coverage): the full approval-token lifecycle (roundtrip,
   wrong-proposal, content-change invalidation, expiry, tampering, malformed,
   public-key-only verification, operation binding, keypair rotation) for both
   ManifestWork and lifecycle-action proposals, every static guardrail case
